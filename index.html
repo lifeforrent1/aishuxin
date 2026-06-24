@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 舒心</title>
+<style>
+  :root {
+    --primary: #4F6EF7;
+    --primary-light: #EEF1FF;
+    --success: #22C55E;
+    --warning: #F59E0B;
+    --danger: #EF4444;
+    --gray-50: #F9FAFB;
+    --gray-100: #F3F4F6;
+    --gray-200: #E5E7EB;
+    --gray-400: #9CA3AF;
+    --gray-600: #4B5563;
+    --gray-800: #1F2937;
+    --radius: 12px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif; background: var(--gray-50); color: var(--gray-800); min-height: 100vh; }
+
+  /* 顶部导航 */
+  .navbar {
+    background: white;
+    border-bottom: 1px solid var(--gray-200);
+    padding: 0 20px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .navbar-brand { font-size: 18px; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+  .navbar-brand span { font-size: 22px; }
+  .navbar-actions { display: flex; gap: 8px; align-items: center; }
+  .nav-btn { background: none; border: 1px solid var(--gray-200); border-radius: 8px; padding: 6px 14px; font-size: 13px; cursor: pointer; color: var(--gray-600); transition: all 0.2s; }
+  .nav-btn:hover { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+  .nav-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+  /* 全局搜索 */
+  .search-bar {
+    background: white;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  .search-input-wrap {
+    max-width: 600px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .search-input {
+    width: 100%;
+    padding: 10px 16px 10px 40px;
+    border: 1px solid var(--gray-200);
+    border-radius: 24px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    background: var(--gray-50);
+  }
+  .search-input:focus { border-color: var(--primary); background: white; }
+  .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--gray-400); font-size: 16px; }
+
+  /* 主内容区 */
+  .main { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* 场景导航 */
+  .section-title { font-size: 16px; font-weight: 600; color: var(--gray-800); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--gray-200); }
+
+  .scenes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-bottom: 32px; }
+  .scene-card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    border: 2px solid transparent;
+    transition: all 0.2s;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  .scene-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+  .scene-card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+  .scene-emoji { font-size: 28px; }
+  .scene-ai-badge {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-myflicker { background: #EEF1FF; color: #4F6EF7; }
+  .badge-fanshu { background: #FFF7ED; color: #EA580C; }
+  .badge-deepseek { background: #F0FDF4; color: #16A34A; }
+  .badge-gemini { background: #FEF9C3; color: #CA8A04; }
+  .badge-tbd { background: var(--gray-100); color: var(--gray-400); }
+  .scene-name { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .scene-desc { font-size: 12px; color: var(--gray-400); line-height: 1.5; }
+  .scene-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .btn-sm { padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover { background: #3B56D9; }
+  .btn-outline { background: white; color: var(--primary); border: 1px solid var(--primary); }
+  .btn-outline:hover { background: var(--primary-light); }
+  .btn-gray { background: var(--gray-100); color: var(--gray-600); border: 1px solid var(--gray-200); }
+  .btn-gray:hover { background: var(--gray-200); }
+
+  /* Prompt 生成器弹窗 */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+  }
+  .modal-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--gray-200);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-title { font-size: 16px; font-weight: 600; }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--gray-400); line-height: 1; padding: 2px; }
+  .modal-body { padding: 20px 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--gray-200); display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* 层次选择 */
+  .layer-item {
+    border: 1px solid var(--gray-200);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 10px;
+    transition: border-color 0.2s;
+  }
+  .layer-item.checked { border-color: var(--primary); background: var(--primary-light); }
+  .layer-header { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .layer-checkbox { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
+  .layer-label { font-size: 14px; font-weight: 500; flex: 1; }
+  .layer-tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--gray-100); color: var(--gray-600); }
+  .layer-content { margin-top: 10px; display: none; }
+  .layer-item.checked .layer-content { display: block; }
+  .layer-textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--gray-200);
+    border-radius: 8px;
+    font-size: 13px;
+    resize: vertical;
+    min-height: 70px;
+    font-family: inherit;
+    outline: none;
+    color: var(--gray-800);
+  }
+  .layer-textarea:focus { border-color: var(--primary); }
+
+  .prompt-result {
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 13px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    color: var(--gray-800);
+    margin-top: 16px;
+    min-height: 80px;
+  }
+  .topic-select {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--gray-200);
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 14px;
+    outline: none;
+    background: white;
+  }
+  .topic-select:focus { border-color: var(--primary); }
+
+  /* 结论库 */
+  .conclusions-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+  .filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filter-tab {
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    cursor: pointer;
+    border: 1px solid var(--gray-200);
+    background: white;
+    color: var(--gray-600);
+    transition: all 0.2s;
+  }
+  .filter-tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+  .conclusion-card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    border-left: 4px solid var(--primary);
+    transition: box-shadow 0.2s;
+  }
+  .conclusion-card:hover { box-shadow: var(--shadow-lg); }
+  .conclusion-card.important { border-left-color: var(--warning); }
+  .conclusion-card.pending { border-left-color: var(--gray-400); }
+  .conclusion-card.expired { border-left-color: var(--danger); opacity: 0.7; }
+  .conclusion-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .meta-scene { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+  .meta-topic { font-size: 12px; color: var(--gray-600); font-weight: 500; }
+  .meta-date { font-size: 11px; color: var(--gray-400); margin-left: auto; }
+  .conclusion-summary { font-size: 14px; line-height: 1.7; color: var(--gray-800); margin-bottom: 10px; }
+  .conclusion-keywords { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .keyword-tag { font-size: 11px; padding: 2px 8px; background: var(--gray-100); border-radius: 10px; color: var(--gray-600); }
+  .conclusion-footer { display: flex; align-items: center; justify-content: space-between; }
+  .importance-badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 500; }
+  .badge-important { background: #FEF9C3; color: #92400E; }
+  .badge-pending-verify { background: #F0FDF4; color: #166534; }
+  .badge-expired { background: #FEF2F2; color: #991B1B; }
+  .badge-normal { background: var(--gray-100); color: var(--gray-600); }
+  .card-actions { display: flex; gap: 6px; }
+  .btn-icon { background: none; border: none; cursor: pointer; padding: 4px 8px; border-radius: 6px; font-size: 13px; color: var(--gray-400); transition: all 0.2s; }
+  .btn-icon:hover { background: var(--gray-100); color: var(--gray-800); }
+
+  /* 新增结论表单 */
+  .add-conclusion-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .add-conclusion-btn:hover { background: #3B56D9; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--gray-600); }
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--gray-200);
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.2s;
+    background: white;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--primary); }
+  .form-textarea { resize: vertical; min-height: 100px; }
+
+  .summary-prompt-box {
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 16px;
+  }
+  .summary-prompt-title { font-size: 12px; font-weight: 600; color: #92400E; margin-bottom: 8px; }
+  .summary-prompt-text { font-size: 12px; color: #78350F; line-height: 1.6; background: white; border-radius: 6px; padding: 10px; border: 1px solid #FDE68A; }
+
+  /* 配置页 */
+  .config-card { background: white; border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); margin-bottom: 20px; }
+  .config-title { font-size: 15px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .config-status { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 10px; border-radius: 20px; }
+  .status-ok { background: #F0FDF4; color: #16A34A; }
+  .status-fail { background: #FEF2F2; color: #DC2626; }
+  .status-none { background: var(--gray-100); color: var(--gray-400); }
+  .config-hint { font-size: 12px; color: var(--gray-400); margin-top: 6px; line-height: 1.5; }
+  .btn-lg { padding: 10px 24px; border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
+  .btn-success { background: var(--success); color: white; }
+  .btn-success:hover { background: #16A34A; }
+
+  /* 空状态 */
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--gray-400); }
+  .empty-state .emoji { font-size: 48px; margin-bottom: 16px; }
+  .empty-state p { font-size: 14px; line-height: 1.6; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #1F2937;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 24px;
+    font-size: 13px;
+    z-index: 999;
+    transition: transform 0.3s;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* 搜索结果高亮 */
+  mark { background: #FEF08A; border-radius: 2px; }
+
+  /* 响应式 */
+  @media (max-width: 640px) {
+    .navbar { padding: 0 16px; }
+    .main { padding: 16px 12px; }
+    .scenes-grid { grid-template-columns: 1fr; gap: 12px; }
+    .scene-card { padding: 16px; }
+    .modal { max-width: 100%; border-radius: 16px 16px 0 0; margin-top: auto; }
+    .modal-overlay { align-items: flex-end; padding: 0; }
+    .conclusions-header { flex-direction: column; align-items: flex-start; }
+  }
+
+  /* 滚动条美化 */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--gray-200); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<nav class="navbar">
+  <div class="navbar-brand"><span>🤖</span> AI 舒心</div>
+  <div class="navbar-actions">
+    <button class="nav-btn active" onclick="showPage('scenes')" id="nav-scenes">🏠 场景</button>
+    <button class="nav-btn" onclick="showPage('conclusions')" id="nav-conclusions">📚 结论库</button>
+    <button class="nav-btn" onclick="showPage('config')" id="nav-config">⚙️ 配置</button>
+  </div>
+</nav>
+
+<!-- 全局搜索 -->
+<div class="search-bar" id="global-search-bar">
+  <div class="search-input-wrap">
+    <span class="search-icon">🔍</span>
+    <input class="search-input" type="text" placeholder="搜索结论、话题、关键词…" id="global-search" oninput="handleSearch(this.value)">
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- 场景页 -->
+  <div class="page active" id="page-scenes">
+    <div class="section-title">🗂️ 场景导航</div>
+    <div class="scenes-grid" id="scenes-grid"></div>
+
+    <div class="section-title">⚡ 快速开始新对话</div>
+    <div id="quick-prompt-area"></div>
+  </div>
+
+  <!-- 结论库页 -->
+  <div class="page" id="page-conclusions">
+    <div class="conclusions-header">
+      <div class="filter-tabs" id="filter-tabs">
+        <button class="filter-tab active" onclick="filterScene('all')">全部</button>
+      </div>
+      <button class="add-conclusion-btn" onclick="openAddModal()">＋ 新增结论</button>
+    </div>
+    <div id="conclusions-list"></div>
+  </div>
+
+  <!-- 配置页 -->
+  <div class="page" id="page-config">
+    <div class="config-card">
+      <div class="config-title">🔑 GitHub Gist 云同步配置
+        <span class="config-status status-none" id="gist-status">未配置</span>
+      </div>
+      <div style="background:#EEF1FF;border-radius:10px;padding:14px;margin-bottom:16px;font-size:13px;color:#4F6EF7;line-height:1.7;">
+        📖 <strong>配置步骤（约5分钟）：</strong><br>
+        1. 打开 <a href="https://github.com" target="_blank" style="color:#4F6EF7;">github.com</a> 注册/登录账号<br>
+        2. 右上角头像 → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token<br>
+        3. 勾选 <code>gist</code> 权限 → 生成 → 复制 Token 填入下方<br>
+        4. 点「💾 保存并初始化」，自动创建私密 Gist 数据文件
+      </div>
+      <div class="form-group">
+        <label class="form-label">GitHub Personal Access Token</label>
+        <input class="form-input" type="password" id="github-token" placeholder="ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+        <div class="config-hint">只需要 gist 权限，数据存储在你的私密 Gist 中，完全私有</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Gist ID <span style="color:var(--gray-400);font-weight:400;">（保存后自动填入，无需手动填写）</span></label>
+        <input class="form-input" type="text" id="gist-id" placeholder="首次保存后自动生成" readonly style="background:var(--gray-50);">
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn-lg btn-primary" onclick="saveGistConfig()">💾 保存并初始化</button>
+        <button class="btn-lg btn-outline" onclick="testGistConnection()" style="border:1px solid var(--primary);color:var(--primary);background:white;cursor:pointer;border-radius:10px;padding:10px 24px;font-size:14px;">🔗 测试连接</button>
+      </div>
+    </div>
+
+    <div class="config-card">
+      <div class="config-title">👤 角色定义（层1背景）</div>
+      <div class="form-group">
+        <textarea class="form-textarea" id="role-definition" rows="4" placeholder="我是快手商业化QCPX策略产品经理，负责券效率提升方向。核心工作包括：发券策略设计、uplift模型调优、QCPX分析与优化…"></textarea>
+        <div class="config-hint">这是你的固定角色背景，会在所有场景的 Prompt 中可选注入</div>
+      </div>
+      <button class="btn-lg btn-success" onclick="saveRoleDefinition()">💾 保存</button>
+    </div>
+
+    <div class="config-card">
+      <div class="config-title">📤 数据管理</div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn-lg btn-gray" style="background:var(--gray-100);color:var(--gray-600);border:1px solid var(--gray-200);cursor:pointer;border-radius:10px;padding:10px 24px;font-size:14px;" onclick="exportData()">📥 导出本地备份</button>
+        <label class="btn-lg btn-gray" style="background:var(--gray-100);color:var(--gray-600);border:1px solid var(--gray-200);cursor:pointer;border-radius:10px;padding:10px 24px;font-size:14px; display:inline-flex;align-items:center;">
+          📤 导入数据
+          <input type="file" accept=".json" style="display:none;" onchange="importData(event)">
+        </label>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Prompt 生成器弹窗 -->
+<div class="modal-overlay" id="prompt-modal" onclick="closeModalOnOverlay(event,'prompt-modal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="prompt-modal-title">生成背景 Prompt</div>
+      <button class="modal-close" onclick="closeModal('prompt-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">选择话题（可选）</label>
+        <select class="topic-select" id="prompt-topic-select" onchange="updatePromptPreview()">
+          <option value="">— 新话题 / 不关联 —</option>
+        </select>
+      </div>
+
+      <div id="layer-items">
+        <div class="layer-item" id="layer1-item">
+          <div class="layer-header" onclick="toggleLayer('layer1')">
+            <input type="checkbox" class="layer-checkbox" id="layer1-check" onchange="toggleLayerCheck('layer1-item','layer1-check'); updatePromptPreview()">
+            <div class="layer-label">层1 · 角色定义</div>
+            <span class="layer-tag">全局通用</span>
+          </div>
+          <div class="layer-content">
+            <textarea class="layer-textarea" id="layer1-text" oninput="updatePromptPreview()" placeholder="从配置页加载…" rows="3"></textarea>
+          </div>
+        </div>
+        <div class="layer-item" id="layer2-item">
+          <div class="layer-header" onclick="toggleLayer('layer2')">
+            <input type="checkbox" class="layer-checkbox" id="layer2-check" onchange="toggleLayerCheck('layer2-item','layer2-check'); updatePromptPreview()">
+            <div class="layer-label">层2 · 业务背景</div>
+            <span class="layer-tag">话题相关</span>
+          </div>
+          <div class="layer-content">
+            <textarea class="layer-textarea" id="layer2-text" oninput="updatePromptPreview()" placeholder="输入本话题的业务背景知识…" rows="4"></textarea>
+          </div>
+        </div>
+        <div class="layer-item" id="layer3-item">
+          <div class="layer-header" onclick="toggleLayer('layer3')">
+            <input type="checkbox" class="layer-checkbox" id="layer3-check" onchange="toggleLayerCheck('layer3-item','layer3-check'); updatePromptPreview()">
+            <div class="layer-label">层3 · 上次结论</div>
+            <span class="layer-tag">自动拉取</span>
+          </div>
+          <div class="layer-content">
+            <textarea class="layer-textarea" id="layer3-text" oninput="updatePromptPreview()" placeholder="选择话题后自动填入最新结论…" rows="4"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div id="prompt-preview" class="prompt-result" style="display:none;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm btn-gray" onclick="closeModal('prompt-modal')">取消</button>
+      <button class="btn-sm btn-primary" onclick="copyPrompt()">📋 复制 Prompt</button>
+    </div>
+  </div>
+</div>
+
+<!-- 新增/编辑结论弹窗 -->
+<div class="modal-overlay" id="add-modal" onclick="closeModalOnOverlay(event,'add-modal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="add-modal-title">新增结论</div>
+      <button class="modal-close" onclick="closeModal('add-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- 总结提示 -->
+      <div class="summary-prompt-box">
+        <div class="summary-prompt-title">💡 先去 AI 工具里获取总结，再填入下方</div>
+        <div class="summary-prompt-text" id="summary-prompt-text">请将以上对话总结为以下格式：
+【结论】（2-5句话，列出核心结论）
+【关键词】（3-5个，逗号分隔）
+【待验证】（还需要验证的假设，没有则写"无"）
+【下次继续】（下次讨论的起点，没有则写"无"）</div>
+        <button class="btn-sm btn-outline" style="margin-top:8px;" onclick="copySummaryPrompt()">📋 复制总结指令</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">所属场景 *</label>
+        <select class="form-select" id="conclusion-scene" onchange="updateTopicList()">
+          <option value="">选择场景</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">话题名称 *</label>
+        <div style="display:flex;gap:8px;">
+          <select class="form-select" id="conclusion-topic-select" onchange="fillTopicFromSelect()" style="flex:1;">
+            <option value="">— 新建话题 —</option>
+          </select>
+          <input class="form-input" id="conclusion-topic-new" placeholder="输入新话题名" style="flex:1;">
+        </div>
+        <div class="config-hint">选择已有话题 或 输入新话题名称</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">结论摘要 *</label>
+        <textarea class="form-textarea" id="conclusion-summary" placeholder="把 AI 给的【结论】部分粘贴到这里…" rows="5"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">关键词（逗号分隔）</label>
+        <input class="form-input" id="conclusion-keywords" placeholder="uplift模型, 消偏, 发券策略">
+      </div>
+      <div class="form-group">
+        <label class="form-label">对话链接（可选）</label>
+        <input class="form-input" id="conclusion-link" placeholder="https://…">
+      </div>
+      <div class="form-group">
+        <label class="form-label">重要性标记</label>
+        <select class="form-select" id="conclusion-importance">
+          <option value="normal">普通</option>
+          <option value="important">⭐ 重要</option>
+          <option value="pending">🔄 待验证</option>
+          <option value="expired">❌ 已过期</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm btn-gray" onclick="closeModal('add-modal')">取消</button>
+      <button class="btn-sm btn-primary" id="save-conclusion-btn" onclick="saveConclusion()">💾 保存结论</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// 数据配置
+// ============================================================
+const SCENES = [
+  { id: 1, name: '策略讨论 / 业务假设', emoji: '🎯', ai: 'MyFlicker', badgeClass: 'badge-myflicker', url: 'https://myflicker.kuaishou.com', desc: '讨论QCPX策略、业务假设验证、思路辩证分析', template: '我是{{role}}。\n\n本次讨论的背景：[简单描述这次想讨论的问题]\n\n我的假设是：[你的假设]\n\n请帮我从正反两面辩证分析这个假设，并指出我可能忽略的盲点。' },
+  { id: 2, name: '数据分析 / SQL', emoji: '📊', ai: '番薯Data Agent', badgeClass: 'badge-fanshu', url: '', desc: '异动分析、数据加工、SQL 编写', template: '我需要分析：[描述数据分析目标]\n\n数据集：[描述表结构或数据范围]\n\n请帮我：\n1. 写出对应的 SQL 查询\n2. 分析结果中的关键异动' },
+  { id: 3, name: '搜资料 / 科普', emoji: '🔎', ai: 'DeepSeek', badgeClass: 'badge-deepseek', url: 'https://chat.deepseek.com', desc: '快速搜索、知识科普、信息汇总', template: '请帮我搜索/解释：[你想了解的内容]\n\n要求：\n- 用简洁易懂的语言\n- 如果是专业概念，给出实际例子\n- 最后总结3个关键点' },
+  { id: 4, name: '自我成长 / 内心洞察', emoji: '🌱', ai: 'DeepSeek', badgeClass: 'badge-deepseek', url: 'https://chat.deepseek.com', desc: '探索内心、反思成长、深度追问', template: '我想深入探讨一个关于自我的问题：[你的问题或困惑]\n\n请用苏格拉底式追问的方式，帮我一层一层挖掘这个问题背后的本质。先不要给结论，先问我几个问题。' },
+  { id: 5, name: '理财 / 股票', emoji: '💹', ai: '待定', badgeClass: 'badge-tbd', url: '', desc: '投资学习、行情分析、理财框架建立', template: '我是理财小白，目前想了解：[你的问题]\n\n请帮我：\n1. 解释基本概念\n2. 说明潜在风险\n3. 给出一个适合新手的思考框架' },
+  { id: 6, name: 'Vibe Coding', emoji: '💻', ai: 'MyFlicker', badgeClass: 'badge-myflicker', url: 'https://myflicker.kuaishou.com', desc: '用自然语言描述需求，AI 帮你写代码', template: '我需要做一个[工具/功能]：\n\n功能描述：\n- [功能1]\n- [功能2]\n\n技术要求：[使用什么语言/框架，或不限制]\n\n请先告诉我整体方案，再开始写代码。' },
+  { id: 7, name: '画图 / 画海报', emoji: '🎨', ai: 'Gemini', badgeClass: 'badge-gemini', url: 'https://gemini.google.com', desc: '图片生成、海报设计、视觉创作', template: '请帮我生成一张图片：\n\n内容：[描述主要内容]\n风格：[写实/卡通/简约/商务…]\n尺寸/比例：[16:9 / 1:1 / 海报竖版…]\n颜色基调：[主色调]\n\n其他要求：[文字内容、品牌元素等]' },
+];
+
+// 场景颜色映射
+const SCENE_COLORS = {
+  1: '#4F6EF7', 2: '#EA580C', 3: '#16A34A', 4: '#16A34A',
+  5: '#9CA3AF', 6: '#4F6EF7', 7: '#CA8A04'
+};
+
+// ============================================================
+// 状态管理
+// ============================================================
+let state = {
+  conclusions: [],
+  currentFilter: 'all',
+  editingId: null,
+  gistConfig: null,
+};
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('ai_hub_state');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      state.conclusions = parsed.conclusions || [];
+    }
+    const gistCfg = localStorage.getItem('ai_hub_gist');
+    if (gistCfg) state.gistConfig = JSON.parse(gistCfg);
+    const role = localStorage.getItem('ai_hub_role');
+    if (role) document.getElementById('role-definition').value = role;
+  } catch(e) {}
+}
+
+function saveState() {
+  localStorage.setItem('ai_hub_state', JSON.stringify({ conclusions: state.conclusions }));
+}
+
+// ============================================================
+// 页面切换
+// ============================================================
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  const searchBar = document.getElementById('global-search-bar');
+  searchBar.style.display = name === 'conclusions' ? 'block' : 'none';
+  if (name === 'config') loadConfigPage();
+  if (name === 'conclusions') renderConclusions();
+}
+
+// ============================================================
+// 场景渲染
+// ============================================================
+function renderScenes() {
+  const grid = document.getElementById('scenes-grid');
+  grid.innerHTML = SCENES.map(s => `
+    <div class="scene-card" onclick="openPromptModal(${s.id})">
+      <div class="scene-card-header">
+        <div class="scene-emoji">${s.emoji}</div>
+        <span class="scene-ai-badge ${s.badgeClass}">${s.ai}</span>
+      </div>
+      <div class="scene-name">${s.name}</div>
+      <div class="scene-desc">${s.desc}</div>
+      <div class="scene-actions" onclick="event.stopPropagation()">
+        ${s.url ? `<button class="btn-sm btn-primary" onclick="openAI('${s.url}')">🚀 打开 ${s.ai}</button>` : `<button class="btn-sm btn-gray" disabled>工具待定</button>`}
+        <button class="btn-sm btn-outline" onclick="openPromptModal(${s.id})">✨ 生成背景</button>
+      </div>
+    </div>
+  `).join('');
+
+  // 过滤标签
+  const tabs = document.getElementById('filter-tabs');
+  const existing = tabs.innerHTML;
+  SCENES.forEach(s => {
+    tabs.innerHTML += `<button class="filter-tab" onclick="filterScene(${s.id})">${s.emoji} ${s.name}</button>`;
+  });
+}
+
+function openAI(url) {
+  if (url) window.open(url, '_blank');
+}
+
+// ============================================================
+// Prompt 生成器
+// ============================================================
+let currentSceneId = null;
+
+function openPromptModal(sceneId) {
+  currentSceneId = sceneId;
+  const scene = SCENES.find(s => s.id === sceneId);
+  document.getElementById('prompt-modal-title').textContent = `${scene.emoji} ${scene.name} · 生成背景 Prompt`;
+
+  // 加载角色定义
+  const role = localStorage.getItem('ai_hub_role') || '';
+  document.getElementById('layer1-text').value = role;
+
+  // 清空层2
+  document.getElementById('layer2-text').value = '';
+
+  // 填充话题下拉
+  const topics = getTopicsForScene(sceneId);
+  const sel = document.getElementById('prompt-topic-select');
+  sel.innerHTML = '<option value="">— 新话题 / 不关联 —</option>';
+  topics.forEach(t => {
+    sel.innerHTML += `<option value="${t}">${t}</option>`;
+  });
+
+  // 重置层3
+  document.getElementById('layer3-text').value = '';
+
+  // 重置 checkboxes
+  ['layer1','layer2','layer3'].forEach(l => {
+    document.getElementById(l+'-check').checked = false;
+    document.getElementById(l+'-item').classList.remove('checked');
+  });
+  document.getElementById('prompt-preview').style.display = 'none';
+
+  document.getElementById('prompt-modal').classList.add('open');
+}
+
+function toggleLayer(layerId) {
+  const check = document.getElementById(layerId+'-check');
+  check.checked = !check.checked;
+  toggleLayerCheck(layerId+'-item', layerId+'-check');
+  updatePromptPreview();
+}
+
+function toggleLayerCheck(itemId, checkId) {
+  const item = document.getElementById(itemId);
+  const check = document.getElementById(checkId);
+  if (check.checked) item.classList.add('checked');
+  else item.classList.remove('checked');
+}
+
+function updatePromptPreview() {
+  const topicVal = document.getElementById('prompt-topic-select').value;
+  // 如果选了话题，自动拉取最新结论到层3
+  if (topicVal) {
+    const latest = getLatestConclusion(currentSceneId, topicVal);
+    if (latest && document.getElementById('layer3-text').value === '') {
+      document.getElementById('layer3-text').value = latest;
+    }
+  }
+
+  const parts = [];
+  if (document.getElementById('layer1-check').checked) {
+    const v = document.getElementById('layer1-text').value.trim();
+    if (v) parts.push('【角色背景】\n' + v);
+  }
+  if (document.getElementById('layer2-check').checked) {
+    const v = document.getElementById('layer2-text').value.trim();
+    if (v) parts.push('【业务背景】\n' + v);
+  }
+  if (document.getElementById('layer3-check').checked) {
+    const v = document.getElementById('layer3-text').value.trim();
+    if (v) parts.push('【上次结论】\n' + v);
+  }
+
+  const preview = document.getElementById('prompt-preview');
+  if (parts.length > 0) {
+    preview.style.display = 'block';
+    preview.textContent = parts.join('\n\n') + '\n\n---\n（在此之后写你的实际问题）';
+  } else {
+    preview.style.display = 'none';
+  }
+}
+
+function getTopicsForScene(sceneId) {
+  const topics = [...new Set(state.conclusions.filter(c => c.sceneId === sceneId).map(c => c.topic))];
+  return topics;
+}
+
+function getLatestConclusion(sceneId, topic) {
+  const items = state.conclusions.filter(c => c.sceneId === sceneId && c.topic === topic);
+  if (!items.length) return '';
+  items.sort((a,b) => new Date(b.date) - new Date(a.date));
+  return items[0].summary;
+}
+
+function copyPrompt() {
+  const preview = document.getElementById('prompt-preview');
+  if (!preview.textContent.trim()) {
+    showToast('请至少勾选一层背景信息');
+    return;
+  }
+  navigator.clipboard.writeText(preview.textContent).then(() => {
+    showToast('✅ Prompt 已复制，去粘贴进 AI 对话框吧！');
+    closeModal('prompt-modal');
+  });
+}
+
+// ============================================================
+// 结论库
+// ============================================================
+function renderConclusions(filter, searchQuery) {
+  const f = filter !== undefined ? filter : state.currentFilter;
+  state.currentFilter = f;
+
+  let items = [...state.conclusions];
+  if (f !== 'all') items = items.filter(c => c.sceneId === parseInt(f));
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    items = items.filter(c =>
+      c.summary.toLowerCase().includes(q) ||
+      c.topic.toLowerCase().includes(q) ||
+      (c.keywords || []).some(k => k.toLowerCase().includes(q))
+    );
+  }
+  items.sort((a,b) => new Date(b.date) - new Date(a.date));
+
+  const list = document.getElementById('conclusions-list');
+  if (!items.length) {
+    list.innerHTML = `<div class="empty-state"><div class="emoji">📭</div><p>还没有结论<br>完成一次 AI 对话后，点击「+ 新增结论」记录下来</p></div>`;
+    return;
+  }
+
+  list.innerHTML = items.map(c => {
+    const scene = SCENES.find(s => s.id === c.sceneId);
+    const importanceMap = { important: ['badge-important','⭐ 重要'], pending: ['badge-pending-verify','🔄 待验证'], expired: ['badge-expired','❌ 已过期'], normal: ['badge-normal','普通'] };
+    const [badgeCls, badgeText] = importanceMap[c.importance] || importanceMap.normal;
+    const cardCls = { important: 'important', pending: 'pending', expired: 'expired' }[c.importance] || '';
+    const keywords = (c.keywords || []).map(k => `<span class="keyword-tag">${highlight(k, searchQuery)}</span>`).join('');
+    return `
+      <div class="conclusion-card ${cardCls}" data-id="${c.id}">
+        <div class="conclusion-meta">
+          <span class="meta-scene" style="background:${SCENE_COLORS[c.sceneId]}20;color:${SCENE_COLORS[c.sceneId]}">${scene ? scene.emoji + ' ' + scene.name : '未知场景'}</span>
+          <span class="meta-topic">📌 ${highlight(c.topic, searchQuery)}</span>
+          <span class="meta-date">${c.date}</span>
+        </div>
+        <div class="conclusion-summary">${highlight(c.summary, searchQuery)}</div>
+        ${keywords ? `<div class="conclusion-keywords">${keywords}</div>` : ''}
+        <div class="conclusion-footer">
+          <span class="importance-badge ${badgeCls}">${badgeText}</span>
+          <div class="card-actions">
+            ${c.link ? `<button class="btn-icon" onclick="window.open('${c.link}','_blank')" title="查看原始对话">🔗</button>` : ''}
+            <button class="btn-icon" onclick="editConclusion('${c.id}')" title="编辑">✏️</button>
+            <button class="btn-icon" onclick="deleteConclusion('${c.id}')" title="删除">🗑️</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function highlight(text, query) {
+  if (!query || !text) return text || '';
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return String(text).replace(new RegExp(escaped, 'gi'), m => `<mark>${m}</mark>`);
+}
+
+function filterScene(sceneId) {
+  state.currentFilter = sceneId;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  renderConclusions(sceneId);
+}
+
+function handleSearch(val) {
+  renderConclusions(state.currentFilter, val);
+}
+
+// ============================================================
+// 新增/编辑结论
+// ============================================================
+function openAddModal(editId) {
+  state.editingId = editId || null;
+  document.getElementById('add-modal-title').textContent = editId ? '编辑结论' : '新增结论';
+
+  // 填充场景下拉
+  const sceneSel = document.getElementById('conclusion-scene');
+  sceneSel.innerHTML = '<option value="">选择场景</option>' +
+    SCENES.map(s => `<option value="${s.id}">${s.emoji} ${s.name}</option>`).join('');
+
+  if (editId) {
+    const c = state.conclusions.find(x => x.id === editId);
+    if (c) {
+      sceneSel.value = c.sceneId;
+      updateTopicList();
+      document.getElementById('conclusion-topic-new').value = c.topic;
+      document.getElementById('conclusion-summary').value = c.summary;
+      document.getElementById('conclusion-keywords').value = (c.keywords||[]).join(', ');
+      document.getElementById('conclusion-link').value = c.link || '';
+      document.getElementById('conclusion-importance').value = c.importance || 'normal';
+    }
+  } else {
+    document.getElementById('conclusion-topic-new').value = '';
+    document.getElementById('conclusion-summary').value = '';
+    document.getElementById('conclusion-keywords').value = '';
+    document.getElementById('conclusion-link').value = '';
+    document.getElementById('conclusion-importance').value = 'normal';
+  }
+
+  document.getElementById('add-modal').classList.add('open');
+}
+
+function updateTopicList() {
+  const sceneId = parseInt(document.getElementById('conclusion-scene').value);
+  const topics = getTopicsForScene(sceneId);
+  const sel = document.getElementById('conclusion-topic-select');
+  sel.innerHTML = '<option value="">— 新建话题 —</option>' +
+    topics.map(t => `<option value="${t}">${t}</option>`).join('');
+}
+
+function fillTopicFromSelect() {
+  const val = document.getElementById('conclusion-topic-select').value;
+  if (val) document.getElementById('conclusion-topic-new').value = val;
+}
+
+function saveConclusion() {
+  const sceneId = parseInt(document.getElementById('conclusion-scene').value);
+  const topic = document.getElementById('conclusion-topic-new').value.trim();
+  const summary = document.getElementById('conclusion-summary').value.trim();
+  const keywords = document.getElementById('conclusion-keywords').value.split(',').map(k => k.trim()).filter(Boolean);
+  const link = document.getElementById('conclusion-link').value.trim();
+  const importance = document.getElementById('conclusion-importance').value;
+
+  if (!sceneId || !topic || !summary) {
+    showToast('请填写场景、话题名称和结论摘要');
+    return;
+  }
+
+  const now = new Date();
+  const date = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+
+  if (state.editingId) {
+    const idx = state.conclusions.findIndex(c => c.id === state.editingId);
+    if (idx >= 0) {
+      state.conclusions[idx] = { ...state.conclusions[idx], sceneId, topic, summary, keywords, link, importance };
+    }
+  } else {
+    const newItem = {
+      id: 'c_' + Date.now(),
+      sceneId, topic, summary, keywords, link, importance, date
+    };
+    state.conclusions.unshift(newItem);
+  }
+
+  saveState();
+  syncToGist();
+  closeModal('add-modal');
+  renderConclusions();
+  showToast(state.editingId ? '✅ 结论已更新' : '✅ 结论已保存');
+}
+
+function editConclusion(id) {
+  showPage('conclusions');
+  openAddModal(id);
+}
+
+function deleteConclusion(id) {
+  if (!confirm('确认删除这条结论？')) return;
+  state.conclusions = state.conclusions.filter(c => c.id !== id);
+  saveState();
+  renderConclusions();
+  showToast('已删除');
+}
+
+function copySummaryPrompt() {
+  const text = document.getElementById('summary-prompt-text').textContent;
+  navigator.clipboard.writeText(text).then(() => showToast('✅ 总结指令已复制，去粘贴给 AI 吧！'));
+}
+
+// ============================================================
+// GitHub Gist 云同步
+// ============================================================
+const GIST_FILENAME = 'ai_hub_data.json';
+
+async function syncToGist() {
+  const cfg = state.gistConfig;
+  if (!cfg || !cfg.token) return;
+  try {
+    const content = JSON.stringify({ conclusions: state.conclusions, updatedAt: new Date().toISOString() }, null, 2);
+    const method = cfg.gistId ? 'PATCH' : 'POST';
+    const url = cfg.gistId
+      ? `https://api.github.com/gists/${cfg.gistId}`
+      : 'https://api.github.com/gists';
+    const body = cfg.gistId
+      ? { files: { [GIST_FILENAME]: { content } } }
+      : { description: 'AI舒心数据备份', public: false, files: { [GIST_FILENAME]: { content } } };
+    const res = await fetch(url, {
+      method,
+      headers: { 'Authorization': 'Bearer ' + cfg.token, 'Content-Type': 'application/json', 'X-GitHub-Api-Version': '2022-11-28' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (data.id && !cfg.gistId) {
+      state.gistConfig.gistId = data.id;
+      localStorage.setItem('ai_hub_gist', JSON.stringify(state.gistConfig));
+      document.getElementById('gist-id').value = data.id;
+    }
+    showToast('☁️ 已同步到 GitHub Gist');
+  } catch(e) {
+    console.warn('Gist 同步失败:', e);
+  }
+}
+
+async function loadFromGist() {
+  const cfg = state.gistConfig;
+  if (!cfg || !cfg.token || !cfg.gistId) return;
+  try {
+    const res = await fetch(`https://api.github.com/gists/${cfg.gistId}`, {
+      headers: { 'Authorization': 'Bearer ' + cfg.token, 'X-GitHub-Api-Version': '2022-11-28' }
+    });
+    const data = await res.json();
+    const file = data.files && data.files[GIST_FILENAME];
+    if (file && file.content) {
+      const parsed = JSON.parse(file.content);
+      if (parsed.conclusions) {
+        state.conclusions = parsed.conclusions;
+        saveState();
+        renderConclusions();
+        showToast(`☁️ 已从云端加载 ${parsed.conclusions.length} 条结论`);
+      }
+    }
+  } catch(e) {
+    console.warn('Gist 加载失败:', e);
+  }
+}
+
+async function saveGistConfig() {
+  const token = document.getElementById('github-token').value.trim();
+  if (!token) { showToast('请填写 GitHub Token'); return; }
+  state.gistConfig = { token, gistId: '' };
+  showToast('初始化中…');
+  // 先创建 Gist
+  await syncToGist();
+  localStorage.setItem('ai_hub_gist', JSON.stringify(state.gistConfig));
+  updateGistStatus('ok');
+  showToast('✅ GitHub Gist 配置成功！数据已同步');
+}
+
+async function testGistConnection() {
+  if (!state.gistConfig || !state.gistConfig.token) { showToast('请先保存配置'); return; }
+  showToast('测试中…');
+  try {
+    const res = await fetch('https://api.github.com/user', {
+      headers: { 'Authorization': 'Bearer ' + state.gistConfig.token, 'X-GitHub-Api-Version': '2022-11-28' }
+    });
+    const data = await res.json();
+    if (data.login) {
+      showToast(`✅ 连接成功！GitHub 用户：${data.login}`);
+      updateGistStatus('ok');
+      // 顺便从云端拉取最新数据
+      await loadFromGist();
+    } else {
+      showToast('❌ 连接失败，请检查 Token');
+      updateGistStatus('fail');
+    }
+  } catch(e) {
+    showToast('❌ 连接失败');
+    updateGistStatus('fail');
+  }
+}
+
+function updateGistStatus(status) {
+  const el = document.getElementById('gist-status');
+  if (!el) return;
+  if (status === 'ok') { el.textContent = '已连接'; el.className = 'config-status status-ok'; }
+  else if (status === 'fail') { el.textContent = '连接失败'; el.className = 'config-status status-fail'; }
+  else { el.textContent = '未配置'; el.className = 'config-status status-none'; }
+}
+
+function saveRoleDefinition() {
+  const val = document.getElementById('role-definition').value;
+  localStorage.setItem('ai_hub_role', val);
+  showToast('✅ 角色定义已保存');
+}
+
+function loadConfigPage() {
+  if (state.gistConfig) {
+    document.getElementById('github-token').value = state.gistConfig.token || '';
+    document.getElementById('gist-id').value = state.gistConfig.gistId || '';
+    if (state.gistConfig.token) updateGistStatus('ok');
+  }
+}
+
+// ============================================================
+// 数据导入导出
+// ============================================================
+function exportData() {
+  const data = { conclusions: state.conclusions, exportedAt: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `ai_hub_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  showToast('✅ 备份已下载');
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.conclusions) {
+        state.conclusions = data.conclusions;
+        saveState();
+        renderConclusions();
+        showToast(`✅ 已导入 ${data.conclusions.length} 条结论`);
+      }
+    } catch(err) { showToast('导入失败，文件格式不正确'); }
+  };
+  reader.readAsText(file);
+}
+
+// ============================================================
+// 弹窗工具
+// ============================================================
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function closeModalOnOverlay(e, id) { if (e.target === document.getElementById(id)) closeModal(id); }
+
+// ============================================================
+// Toast
+// ============================================================
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ============================================================
+// 初始化
+// ============================================================
+loadState();
+renderScenes();
+renderConclusions();
+showPage('scenes');
+// 初始化时隐藏搜索栏
+document.getElementById('global-search-bar').style.display = 'none';
+// 如果已配置 Gist，启动时自动拉取最新数据
+if (state.gistConfig && state.gistConfig.token && state.gistConfig.gistId) {
+  loadFromGist();
+}
+</script>
+</body>
+</html>
